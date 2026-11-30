@@ -1,0 +1,121 @@
+name: Retry macOS ARM64 DMG (Off-Peak)
+
+on:
+  schedule:
+    # 01:17-05:17 UTC (6:47 AM-10:47 AM IST / 5:17 PM-9:17 PM PST) off-peak retries
+    - cron: "17 1,2,3,4,5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: retry-macos-v0.2.0
+  cancel-in-progress: false
+
+jobs:
+  check-release:
+    name: Check if macOS DMG is already published
+    runs-on: ubuntu-24.04
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+    steps:
+      - name: Check v0.2.0 release assets
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSETS=$(gh release view v0.2.0 --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if printf '%s\n' "$ASSETS" | grep -qx 'PhotoBackgroundRemover-v0.2.0-macOS-arm64.dmg'; then
+            echo "PhotoBackgroundRemover-v0.2.0-macOS-arm64.dmg already exists on v0.2.0; disabling retry schedule."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+            gh workflow disable retry-macos-dmg.yml --repo "${{ github.repository }}" || true
+          else
+            echo "macOS ARM64 DMG not yet published on v0.2.0; proceeding with build."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build-macos:
+    name: macOS DMG (Apple Silicon arm64)
+    needs: check-release
+    if: ${{ needs.check-release.outputs.should_build == 'true' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable + Apple Silicon target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-aarch64-apple-darwin-cargo-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+
+      - name: Run unit tests
+        run: cargo test --release
+
+      - name: Download offline BiRefNet ONNX model
+        run: bash ./scripts/fetch-model.sh
+
+      - name: Build release binary
+        run: cargo build --release --target aarch64-apple-darwin
+
+      - name: Package macOS .dmg
+        run: |
+          VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          bash ./packaging/macos/build_dmg.sh "$VERSION" "aarch64-apple-darwin" "arm64"
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-macos-arm64
+          path: release-artifacts/*.dmg
+
+  publish-macos:
+    name: Attach macOS DMG to v0.2.0 & Disable Schedule
+    needs: build-macos
+    if: ${{ needs.build-macos.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download macOS DMG artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: installers-macos-arm64
+          path: all-artifacts
+
+      - name: Merge SHA256SUMS.txt
+        working-directory: all-artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum * > NEW_SUMS.txt
+          if gh release download v0.2.0 --repo "${{ github.repository }}" -p SHA256SUMS.txt -O OLD_SUMS.txt 2>/dev/null; then
+            awk 'NR==FNR{seen[$2]=1; next} !($2 in seen)' NEW_SUMS.txt OLD_SUMS.txt > MERGED_SUMS.txt || true
+            cat NEW_SUMS.txt >> MERGED_SUMS.txt
+            mv MERGED_SUMS.txt SHA256SUMS.txt
+            rm -f OLD_SUMS.txt NEW_SUMS.txt
+          else
+            mv NEW_SUMS.txt SHA256SUMS.txt
+          fi
+
+      - name: Publish to v0.2.0 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.2.0
+          files: all-artifacts/*
+          generate_release_notes: true
+
+      - name: Disable future retry schedule runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow disable retry-macos-dmg.yml --repo "${{ github.repository }}" || true
