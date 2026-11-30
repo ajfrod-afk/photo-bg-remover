@@ -9,6 +9,10 @@ on:
       release_tag:
         description: "Optional release tag override (e.g. v0.2.0)"
         required: false
+      macos_only:
+        description: "Only build macOS Apple Silicon DMG and attach to release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -16,6 +20,7 @@ permissions:
 jobs:
   windows-x64:
     name: Windows x64 Installer & Portable Zip
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.macos_only }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,23 +64,15 @@ jobs:
           path: release-artifacts/*
 
   macos:
-    name: macOS DMG (${{ matrix.arch }})
-    runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: aarch64-apple-darwin
-            arch: arm64
-          - target: x86_64-apple-darwin
-            arch: x64
+    name: macOS DMG (Apple Silicon arm64)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust stable + target
+      - name: Install Rust stable + Apple Silicon target
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: aarch64-apple-darwin
 
       - name: Cache Cargo dependencies
         uses: actions/cache@v4
@@ -86,31 +83,31 @@ jobs:
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
             target/
-          key: ${{ runner.os }}-${{ matrix.target }}-cargo-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+          key: ${{ runner.os }}-aarch64-apple-darwin-cargo-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
 
-      - name: Run unit tests (host arch)
-        if: matrix.arch == 'arm64'
+      - name: Run unit tests
         run: cargo test --release
 
       - name: Download offline BiRefNet ONNX model
         run: bash ./scripts/fetch-model.sh
 
       - name: Build release binary
-        run: cargo build --release --target ${{ matrix.target }}
+        run: cargo build --release --target aarch64-apple-darwin
 
       - name: Package macOS .dmg
         run: |
           VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
-          bash ./packaging/macos/build_dmg.sh "$VERSION" "${{ matrix.target }}" "${{ matrix.arch }}"
+          bash ./packaging/macos/build_dmg.sh "$VERSION" "aarch64-apple-darwin" "arm64"
 
       - name: Upload macOS DMG
         uses: actions/upload-artifact@v4
         with:
-          name: installers-macos-${{ matrix.arch }}
+          name: installers-macos-arm64
           path: release-artifacts/*.dmg
 
   linux-x64:
     name: Linux x64 (.deb & .tar.gz)
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.macos_only }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -171,7 +168,20 @@ jobs:
 
       - name: Generate SHA256 checksums
         working-directory: all-artifacts
-        run: sha256sum * > SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag || github.ref_name }}
+          MACOS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.macos_only }}
+        run: |
+          sha256sum * > NEW_SUMS.txt
+          if [ "$MACOS_ONLY" = "true" ] && gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p SHA256SUMS.txt -O OLD_SUMS.txt 2>/dev/null; then
+            grep -v "macOS-arm64.dmg" OLD_SUMS.txt > MERGED_SUMS.txt || true
+            cat NEW_SUMS.txt >> MERGED_SUMS.txt
+            mv MERGED_SUMS.txt SHA256SUMS.txt
+            rm -f OLD_SUMS.txt NEW_SUMS.txt
+          else
+            mv NEW_SUMS.txt SHA256SUMS.txt
+          fi
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2

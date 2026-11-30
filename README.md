@@ -15,10 +15,10 @@ Offline, on-device cross-platform desktop application written in pure Rust (`efr
   - Updated `reveal_in_explorer` and `open_folder` to use `explorer` (Windows), `open` (macOS), and `xdg-open` (Linux).
 - **Multi-Platform Installers & CI/CD ([`packaging/`](packaging), [`.github/workflows/release.yml`](.github/workflows/release.yml)):**
   - **Windows:** Added Inno Setup script ([`packaging/windows/installer.iss`](packaging/windows/installer.iss)) and build script ([`packaging/windows/build_installer.ps1`](packaging/windows/build_installer.ps1)) producing `PhotoBackgroundRemover-v0.2.0-Windows-x64-Setup.exe` (with optional `vc_redist.x64.exe` silent check) and `PhotoBackgroundRemover-v0.2.0-Windows-x64-Portable.zip`.
-  - **macOS:** Added [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) producing `Photo Background Remover.app` and `.dmg` disk images for Apple Silicon (`arm64`) and Intel (`x64`).
+  - **macOS:** Added [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh) producing `Photo Background Remover.app` and Apple Silicon (`arm64`) `.dmg` disk images.
   - **Linux:** Added [`packaging/linux/build_deb.sh`](packaging/linux/build_deb.sh) (`.deb` package with `.desktop` launcher) and [`packaging/linux/build_tarball.sh`](packaging/linux/build_tarball.sh) (portable `.tar.gz`).
   - **Model Fetch Helpers:** Added [`scripts/fetch-model.ps1`](scripts/fetch-model.ps1) and [`scripts/fetch-model.sh`](scripts/fetch-model.sh) so source checkouts and CI runners can download `birefnet.onnx` cleanly without committing a 928 MiB binary into Git.
-  - **GitHub Actions Release Workflow:** Added [`.github/workflows/release.yml`](.github/workflows/release.yml) to automatically build Windows, macOS (`arm64` & `x64`), and Linux installers + `SHA256SUMS.txt` and publish them to GitHub Releases on `v*` tags.
+  - **GitHub Actions Release Workflow:** Added [`.github/workflows/release.yml`](.github/workflows/release.yml) to automatically build Windows, macOS (Apple Silicon `arm64`), and Linux installers + `SHA256SUMS.txt` and publish them to GitHub Releases on `v*` tags.
 
 ### `v0.1.0` — Initial Offline Desktop Application
 - **Project Scaffold & Build Profiles ([`Cargo.toml`](Cargo.toml), [`.gitignore`](.gitignore)):** Configured Rust 2024 edition (`opt-level = 3`, `lto = "thin"`, `codegen-units = 1`, `strip = "symbols"`, `incremental = false`) and Google Drive-safe `.gitignore`.
@@ -34,7 +34,7 @@ Offline, on-device cross-platform desktop application written in pure Rust (`efr
 - **End Users (from GitHub Releases Installers):**
   - **No separate AI model download required:** Every installer and portable archive bundles `birefnet.onnx` (`~928 MiB`) directly inside the package.
   - **Windows:** The CI-built `Setup.exe` bundles `DirectML.dll` and `vc_redist.x64.exe` (installing Microsoft Visual C++ Runtime silently only if missing); for the portable `.zip`, most Windows 10/11 PCs already have VC++ Runtime, and no Python, Rust, or CUDA installation is required.
-  - **macOS (`arm64` / `x64` `.dmg`):** Bundles `libonnxruntime.dylib` and `birefnet.onnx` inside `Photo Background Remover.app` — drag to Applications and open (unsigned open-source builds may require right-click → **Open** on first launch).
+  - **macOS (Apple Silicon `arm64` `.dmg`):** Bundles `libonnxruntime.dylib` and `birefnet.onnx` inside `Photo Background Remover.app` — drag to Applications and open (unsigned open-source builds may require right-click → **Open** on first launch).
   - **Linux (`.deb` / `.tar.gz`):** Bundles `libonnxruntime.so` and `birefnet.onnx`. Installing via `sudo apt install ./PhotoBackgroundRemover-v0.2.0-Linux-amd64.deb` automatically resolves standard system X11/Wayland/font/OpenGL/Vulkan libraries.
 
 ---
@@ -69,7 +69,7 @@ Because `models/*.onnx`, `target/`, `dist/`, and `release-artifacts/` are exclud
    git tag v0.2.0
    git push origin v0.2.0
    ```
-4. Open the **Actions** tab on GitHub to monitor the builds; once finished, all installers (`Windows-x64-Setup.exe`, `Windows-x64-Portable.zip`, `macOS-arm64.dmg`, `macOS-x64.dmg`, `Linux-amd64.deb`, `Linux-x64.tar.gz`, and `SHA256SUMS.txt`) appear automatically under **Releases**.
+4. Open the **Actions** tab on GitHub to monitor the builds; once finished, all installers (`Windows-x64-Setup.exe`, `Windows-x64-Portable.zip`, `macOS-arm64.dmg`, `Linux-amd64.deb`, `Linux-x64.tar.gz`, and `SHA256SUMS.txt`) appear automatically under **Releases**.
 
 ---
 
