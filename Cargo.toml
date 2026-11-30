@@ -1,0 +1,36 @@
+[package]
+name = "photo-bg-remover"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+description = "Offline on-device desktop photo background removal app powered by BiRefNet ONNX and Pure Rust GUI"
+
+[dependencies]
+anyhow = "1.0"
+eframe = "0.37"
+fast_image_resize = "6.2"
+image = "0.25"
+ndarray = "0.17"
+rayon = "1.10"
+rfd = "0.17"
+walkdir = "2.5"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["copy-dylibs", "directml"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["copy-dylibs", "coreml"] }
+
+[target.'cfg(not(any(target_os = "windows", target_os = "macos")))'.dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["copy-dylibs"] }
+
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+incremental = false
