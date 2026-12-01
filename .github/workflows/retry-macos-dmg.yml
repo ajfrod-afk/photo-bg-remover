@@ -41,6 +41,8 @@ jobs:
     needs: check-release
     if: ${{ needs.check-release.outputs.should_build == 'true' }}
     runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.4"
     steps:
       - uses: actions/checkout@v4
 

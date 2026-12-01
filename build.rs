@@ -5,6 +5,8 @@ fn main() {
     if target_os == "macos" {
         println!("cargo:rustc-link-arg=-Wl,-rpath,@executable_path/../Frameworks");
         println!("cargo:rustc-link-arg=-Wl,-rpath,@executable_path");
+        // Required by ort/onnxruntime CoreML (@available / ___isPlatformVersionAtLeast)
+        println!("cargo:rustc-link-arg=-fapple-link-rtlib");
     } else if target_os == "linux" {
         println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN");
         println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib/photo-bg-remover");
