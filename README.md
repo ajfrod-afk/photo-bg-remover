@@ -18,6 +18,16 @@ Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple S
 
 ---
 
+## Screenshots
+
+### Single Photo Mode — Before / After Split Inspector
+![Single Photo Mode showing Before and After BiRefNet cutout over checkerboard](docs/screenshots/single-split.png)
+
+### Batch Queue Mode — Recursive Folder Processing
+![Batch Queue Mode showing completed multi-photo processing summary](docs/screenshots/batch-queue.png)
+
+---
+
 ## Changelog & Summary of All Changes
 
 ### `v0.2.0` — Versioning, Cross-Platform Installers & GitHub Release Pipeline

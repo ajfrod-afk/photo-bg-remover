@@ -1061,9 +1061,11 @@ impl BgRemoverApp {
             {
                 open_folder(out_dir);
             }
+        });
 
-            ui.separator();
+        ui.add_space(6.0);
 
+        ui.horizontal(|ui| {
             ui.add_enabled_ui(!self.batch_running, |ui| {
                 egui::ComboBox::from_id_salt("batch_fmt_combo")
                     .selected_text(self.output_format.label())
@@ -1256,10 +1258,11 @@ impl eframe::App for BgRemoverApp {
 }
 
 fn configure_visuals(ctx: &egui::Context) {
+    ctx.set_theme(egui::Theme::Dark);
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = Color32::from_rgb(14, 16, 20);
     visuals.window_fill = Color32::from_rgb(20, 22, 27);
-    ctx.set_visuals(visuals);
+    ctx.set_visuals_of(egui::Theme::Dark, visuals);
 }
 
 fn rgba_to_texture(ctx: &egui::Context, name: &str, rgba: &RgbaImage) -> TextureHandle {
