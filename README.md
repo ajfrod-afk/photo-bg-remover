@@ -1,6 +1,20 @@
 # Photo Background Remover (`v0.2.0`)
 
-Offline, on-device cross-platform desktop application written in pure Rust (`eframe` / `egui`) for high-detail photo background removal using the MIT-licensed **BiRefNet** ONNX model and **ONNX Runtime** (DirectML on Windows, CoreML on macOS, multi-threaded CPU fallback everywhere).
+Offline, on-device cross-platform desktop application written in pure Rust (`eframe` / `egui`) for high-detail photo background removal using the MIT-licensed **BiRefNet** ONNX model and **ONNX Runtime** (DirectML on Windows `x64`/`arm64`, CoreML on Apple Silicon macOS, and multi-threaded CPU fallback everywhere).
+
+---
+
+## Why Photo Background Remover?
+
+Unlike Python scripts (`rembg`), node workflows (ComfyUI), or browser/WebView wrappers, **Photo Background Remover** compiles into a native pure-Rust desktop binary and packages the AI model directly inside each platform installer:
+
+- **100% Air-Gapped & Private:** Pre-bundles `BiRefNet` (`1024×1024` FP32 ONNX) inside every installer so it works completely offline on first launch—no API keys, cloud uploads, Hugging Face downloads, or ONNX Runtime telemetry.
+- **Zero Runtime Dependencies:** Pure native `eframe`/`egui` UI—no Python, Node.js, Chromium/WebView, or CUDA toolkit needed.
+- **Native Hardware Acceleration + Automatic Fallback:** Uses DirectML on Windows (`x64` and `arm64`), CoreML on Apple Silicon (`macOS 13.4+`), and multi-threaded CPU on Linux (`x64`), automatically falling back cleanly to CPU if GPU execution fails.
+- **Production-Ready Output Defaults:** Applies EXIF auto-orientation on load, cleans color fringing with multi-level foreground color decontamination, strips camera/GPS EXIF metadata on PNG/WebP export, and prevents overwrites with `_nobg_1` naming.
+- **Interactive Inspector & Batch Queue:** Includes a draggable Before/After split view, zoom/pan, backdrop toggles (`Checkerboard`, `Dark`, `Light`), instant edge-cleanup toggle, and recursive folder batch processing.
+
+Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple Silicon `arm64`)**, and **Linux (`x64`)** on the [Releases page](https://github.com/ajfrod-afk/photo-bg-remover/releases/tag/v0.2.0).
 
 ---
 
