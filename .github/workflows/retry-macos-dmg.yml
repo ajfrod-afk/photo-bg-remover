@@ -11,7 +11,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: retry-macos-v0.2.0
+  group: retry-macos-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -20,19 +20,26 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
+      release_tag: ${{ steps.check.outputs.release_tag }}
     steps:
-      - name: Check v0.2.0 release assets
+      - uses: actions/checkout@v4
+
+      - name: Check latest release assets
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ASSETS=$(gh release view v0.2.0 --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          if printf '%s\n' "$ASSETS" | grep -qx 'PhotoBackgroundRemover-v0.2.0-macOS-arm64.dmg'; then
-            echo "PhotoBackgroundRemover-v0.2.0-macOS-arm64.dmg already exists on v0.2.0; disabling retry schedule."
+          VERSION=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)
+          RELEASE_TAG="v${VERSION}"
+          DMG_NAME="PhotoBackgroundRemover-${RELEASE_TAG}-macOS-arm64.dmg"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          ASSETS=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          if printf '%s\n' "$ASSETS" | grep -qx "$DMG_NAME"; then
+            echo "$DMG_NAME already exists on $RELEASE_TAG; disabling retry schedule."
             echo "should_build=false" >> "$GITHUB_OUTPUT"
             gh workflow disable retry-macos-dmg.yml --repo "${{ github.repository }}" || true
           else
-            echo "macOS ARM64 DMG not yet published on v0.2.0; proceeding with build."
+            echo "$DMG_NAME not yet published on $RELEASE_TAG; proceeding with build."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -83,8 +90,8 @@ jobs:
           path: release-artifacts/*.dmg
 
   publish-macos:
-    name: Attach macOS DMG to v0.2.0 & Disable Schedule
-    needs: build-macos
+    name: Attach macOS DMG to Release & Disable Schedule
+    needs: [check-release, build-macos]
     if: ${{ needs.build-macos.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
@@ -98,9 +105,10 @@ jobs:
         working-directory: all-artifacts
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.check-release.outputs.release_tag }}
         run: |
           sha256sum * > NEW_SUMS.txt
-          if gh release download v0.2.0 --repo "${{ github.repository }}" -p SHA256SUMS.txt -O OLD_SUMS.txt 2>/dev/null; then
+          if gh release download "$RELEASE_TAG" --repo "${{ github.repository }}" -p SHA256SUMS.txt -O OLD_SUMS.txt 2>/dev/null; then
             awk 'NR==FNR{seen[$2]=1; next} !($2 in seen)' NEW_SUMS.txt OLD_SUMS.txt > MERGED_SUMS.txt || true
             cat NEW_SUMS.txt >> MERGED_SUMS.txt
             mv MERGED_SUMS.txt SHA256SUMS.txt
@@ -109,10 +117,10 @@ jobs:
             mv NEW_SUMS.txt SHA256SUMS.txt
           fi
 
-      - name: Publish to v0.2.0 Release
+      - name: Publish to Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0
+          tag_name: ${{ needs.check-release.outputs.release_tag }}
           files: all-artifacts/*
           generate_release_notes: true
 
