@@ -7,6 +7,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 VERSION="${1:-$(sed -n 's/^version = "\([^"]*\)"/\1/p' "$REPO_ROOT/Cargo.toml" | head -n 1)}"
 ARCH_LABEL="${2:-$(uname -m)}"
 if [[ "$ARCH_LABEL" == "x86_64" ]]; then ARCH_LABEL="x64"; fi
+if [[ "$ARCH_LABEL" == "aarch64" ]]; then ARCH_LABEL="arm64"; fi
 
 BIN_DIR="$REPO_ROOT/target/release"
 BIN_PATH="$BIN_DIR/photo-bg-remover"

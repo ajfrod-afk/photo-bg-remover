@@ -10,11 +10,11 @@ Unlike Python scripts (`rembg`), node workflows (ComfyUI), or browser/WebView wr
 
 - **100% Air-Gapped & Private:** Pre-bundles `BiRefNet` (`1024×1024` FP32 ONNX) inside every installer so it works completely offline on first launch—no API keys, cloud uploads, Hugging Face downloads, or ONNX Runtime telemetry.
 - **Zero Runtime Dependencies:** Pure native `eframe`/`egui` UI—no Python, Node.js, Chromium/WebView, or CUDA toolkit needed.
-- **Native Hardware Acceleration + Automatic Fallback:** Uses DirectML on Windows (`x64` and `arm64`), CoreML on Apple Silicon (`macOS 13.4+`), and multi-threaded CPU on Linux (`x64`), automatically falling back cleanly to CPU if GPU execution fails.
+- **Native Hardware Acceleration + Automatic Fallback:** Uses DirectML on Windows (`x64` and `arm64`), CoreML on Apple Silicon (`macOS 13.4+`), and multi-threaded CPU on Linux (`x64` and `arm64`), automatically falling back cleanly to CPU if GPU execution fails.
 - **Production-Ready Output Defaults:** Applies EXIF auto-orientation on load, cleans color fringing with multi-level foreground color decontamination, strips camera/GPS EXIF metadata on PNG/WebP export, and prevents overwrites with `_nobg_1` naming.
 - **Interactive Inspector & Batch Queue:** Includes a draggable Before/After split view, zoom/pan, backdrop toggles (`Checkerboard`, `Dark`, `Light`), instant edge-cleanup toggle, and recursive folder batch processing.
 
-Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple Silicon `arm64`)**, and **Linux (`x64`)** on the [Releases page](https://github.com/ajfrod-afk/photo-bg-remover/releases/latest).
+Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple Silicon `arm64`)**, and **Linux (`x64` & `arm64`)** on the [Releases page](https://github.com/ajfrod-afk/photo-bg-remover/releases/latest).
 
 ---
 
@@ -35,7 +35,7 @@ Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple S
   - Explicitly locked `configure_visuals` to `egui::Theme::Dark` (`ctx.set_theme(egui::Theme::Dark)` + `ctx.set_visuals_of(egui::Theme::Dark, visuals)`) so systems using Light Mode don't render dark text over dark `#0e1014` panels.
   - Separated the Batch Queue output folder row from the format/Edge Color Cleanup/`Start Batch` controls so long folder paths never clip UI controls.
 - **macOS CoreML Linking & Apple Silicon Fixes ([`build.rs`](build.rs), [`packaging/macos/build_dmg.sh`](packaging/macos/build_dmg.sh), [`.github/workflows/release.yml`](.github/workflows/release.yml)):** Added `-fapple-link-rtlib` for macOS CoreML compatibility and set the `13.4` deployment target (`LSMinimumSystemVersion`).
-- **Windows ARM64 & Documentation ([`packaging/windows/`](packaging/windows), [`docs/screenshots/`](docs/screenshots), [`README.md`](README.md)):** Parameterized Windows packaging for `x64` and native `arm64` (`aarch64-pc-windows-msvc`), added real Single Photo and Batch Queue screenshots to the README, and bumped release to `v0.2.1`.
+- **Windows & Linux ARM64 & Documentation ([`packaging/`](packaging), [`docs/screenshots/`](docs/screenshots), [`README.md`](README.md)):** Parameterized Windows packaging for `x64` and native `arm64` (`aarch64-pc-windows-msvc`), added native Linux ARM64 (`ubuntu-24.04-arm`, `.deb` & `.tar.gz`) release builds, added real Single Photo and Batch Queue screenshots to the README, and bumped release to `v0.2.1`.
 
 ### `v0.2.0` — Versioning, Cross-Platform Installers & GitHub Release Pipeline
 - **Software Versioning:** Bumped [`Cargo.toml`](Cargo.toml) to `0.2.0` and displayed `v0.2.0` (`env!("CARGO_PKG_VERSION")`) in the native window title ([`src/main.rs`](src/main.rs)) and top bar ([`src/app.rs`](src/app.rs)).
@@ -66,7 +66,7 @@ Download prebuilt installers for **Windows (`x64` & `arm64`)**, **macOS (Apple S
   - **No separate AI model download required:** Every installer and portable archive bundles `birefnet.onnx` (`~928 MiB`) directly inside the package.
   - **Windows (`x64` & `arm64`):** The CI-built `Setup.exe` bundles `DirectML.dll` and the matching `vc_redist.{x64,arm64}.exe` (installing Microsoft Visual C++ Runtime silently only if missing); for the portable `.zip`, most Windows 10/11 PCs already have VC++ Runtime, and no Python, Rust, or CUDA installation is required.
   - **macOS (Apple Silicon `arm64` `.dmg`):** Bundles `libonnxruntime.dylib` and `birefnet.onnx` inside `Photo Background Remover.app` — drag to Applications and open (unsigned open-source builds may require right-click → **Open** on first launch).
-  - **Linux (`.deb` / `.tar.gz`):** Bundles `libonnxruntime.so` and `birefnet.onnx`. Installing via `sudo apt install ./PhotoBackgroundRemover-v0.2.1-Linux-amd64.deb` automatically resolves standard system X11/Wayland/font/OpenGL/Vulkan libraries.
+  - **Linux (`x64` & `arm64` `.deb` / `.tar.gz`):** Bundles `libonnxruntime` and `birefnet.onnx`. Installing via `sudo apt install ./PhotoBackgroundRemover-v0.2.1-Linux-amd64.deb` (or `Linux-arm64.deb` on ARM64) automatically resolves standard system X11/Wayland/font/OpenGL/Vulkan libraries.
 
 ---
 
@@ -100,7 +100,7 @@ Because `models/*.onnx`, `target/`, `dist/`, and `release-artifacts/` are exclud
    git tag v0.2.1
    git push origin v0.2.1
    ```
-4. Open the **Actions** tab on GitHub to monitor the builds; once finished, all installers (`Windows-x64-Setup.exe`, `Windows-x64-Portable.zip`, `Windows-arm64-Setup.exe`, `Windows-arm64-Portable.zip`, `macOS-arm64.dmg`, `Linux-amd64.deb`, `Linux-x64.tar.gz`, and `SHA256SUMS.txt`) appear automatically under **Releases**.
+4. Open the **Actions** tab on GitHub to monitor the builds; once finished, all installers (`Windows-x64-Setup.exe`, `Windows-x64-Portable.zip`, `Windows-arm64-Setup.exe`, `Windows-arm64-Portable.zip`, `macOS-arm64.dmg`, `Linux-amd64.deb`, `Linux-x64.tar.gz`, `Linux-arm64.deb`, `Linux-arm64.tar.gz`, and `SHA256SUMS.txt`) appear automatically under **Releases**.
 
 ---
 
